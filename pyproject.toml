@@ -1,6 +1,16 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=68", "wheel", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
+
+# Version comes from the nearest git tag rather than a hand-maintained field,
+# the same arrangement Mu2e/DQM and the aitools MCP packages use. pyproject.toml
+# is at the repository root here, so setuptools_scm's default root (".") is
+# right -- pip and uv build git installs in place inside the clone, so the .git
+# directory is still there to read. fallback_version covers a build from a
+# source tarball with no git history, where setuptools_scm would otherwise fail
+# the build outright.
+[tool.setuptools_scm]
+fallback_version = "0.0.0+unknown"
 
 [project]
 name = "mu2e-tranad"
@@ -40,6 +50,12 @@ mu2e-tranad = "mu2e_tranad.run_pipeline:cli"
 # mapped onto the repo root rather than found under src/ or a subdirectory.
 [tool.setuptools]
 package-dir = { "mu2e_tranad" = "." }
+# The package directory is the repository root, and setuptools_scm registers a
+# file finder that offers setuptools every git-tracked file -- including the
+# 329 KB training CSV and the 25 KB README. Said explicitly so the wheel is
+# `packages` plus the package-data below and nothing else, whatever the finder
+# offers.
+include-package-data = false
 packages = [
   "mu2e_tranad",
   "mu2e_tranad.reading",
@@ -52,6 +68,3 @@ packages = [
 [tool.setuptools.package-data]
 # the default model loaded by training/bundle.py (and by the DQM tranad evaluator)
 mu2e_tranad = ["models/*.pkl"]
-
-[tool.setuptools.dynamic]
-version = { attr = "mu2e_tranad.__version__" }
